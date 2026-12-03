@@ -1,3 +1,5 @@
+from backend.database import get_connection, init_db
+from backend.models import AnswerIn
 from fastapi import FastAPI, HTTPException
 
 app = FastAPI(title="OmniAdapt")
@@ -31,3 +33,26 @@ def get_lesson(lesson_id: int):
         if lesson["id"] == lesson_id:
             return lesson
     raise HTTPException(status_code=404, detail="Lesson not found")
+
+init_db()  # runs once when the server starts
+
+@app.post("/answers", status_code=201)
+def save_answer(answer: AnswerIn):
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """INSERT INTO answers
+               (student_id, lesson_id, is_correct, time_taken_seconds)
+               VALUES (?, ?, ?, ?)""",
+            (answer.student_id, answer.lesson_id,
+             int(answer.is_correct), answer.time_taken_seconds),
+        )
+    return {"message": "Answer saved", "id": cursor.lastrowid}
+
+@app.get("/answers/{student_id}")
+def get_student_answers(student_id: str):
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT * FROM answers WHERE student_id = ?",
+            (student_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
