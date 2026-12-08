@@ -31,7 +31,17 @@ document.querySelectorAll(".option").forEach((button) => {
     document.getElementById("feedback").textContent =
       isCorrect ? "Correct! Well done." : "Not quite. Try the next lesson.";
     await saveAnswer(isCorrect);
+    showProgress();
   });
 });
 
+
+async function showProgress() {
+  const response = await fetch(`/progress/${STUDENT_ID}`);
+  const data = await response.json();
+  document.getElementById("progress").textContent =
+    `Your accuracy so far: ${data.accuracy_percent}% (${data.total_answers} answers)`;
+}
+
 loadLesson();
+showProgress();

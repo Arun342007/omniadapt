@@ -28,8 +28,10 @@ def health():
     return {"status": "ok"}
 
 @app.get("/lessons")
-def get_all_lessons():
-    return LESSONS
+def get_all_lessons(difficulty: str | None = None):
+    if difficulty is None:
+        return LESSONS
+    return [lesson for lesson in LESSONS if lesson["difficulty"] == difficulty]
 
 @app.get("/lessons/{lesson_id}")
 def get_lesson(lesson_id: int):
@@ -67,3 +69,28 @@ app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 @app.get("/app")
 def student_page():
     return FileResponse(FRONTEND_DIR / "index.html")
+
+@app.get("/progress/{student_id}")
+def get_progress(student_id: str):
+    with get_connection() as conn:
+        row = conn.execute(
+            """SELECT
+                   COUNT(*) AS total_answers,
+                   SUM(is_correct) AS correct_answers,
+                   AVG(time_taken_seconds) AS avg_seconds
+               FROM answers
+               WHERE student_id = ?""",
+            (student_id,),
+        ).fetchone()
+
+    total = row["total_answers"]
+    correct = row["correct_answers"] or 0
+    accuracy = round(correct / total * 100, 1) if total > 0 else 0.0
+
+    return {
+        "student_id": student_id,
+        "total_answers": total,
+        "correct_answers": correct,
+        "accuracy_percent": accuracy,
+        "avg_seconds_per_answer": round(row["avg_seconds"] or 0, 2),
+    }
