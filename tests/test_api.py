@@ -14,7 +14,7 @@ def test_home_page_works():
 def test_get_all_lessons_returns_three():
     response = client.get("/lessons")
     assert response.status_code == 200
-    assert len(response.json()) == 4
+    assert len(response.json()) == 3
 
 
 def test_get_one_lesson_by_id():
