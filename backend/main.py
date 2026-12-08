@@ -1,3 +1,7 @@
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+
 from backend.database import get_connection, init_db
 from backend.models import AnswerIn
 from fastapi import FastAPI, HTTPException
@@ -56,3 +60,10 @@ def get_student_answers(student_id: str):
             (student_id,),
         ).fetchall()
     return [dict(row) for row in rows]
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
+@app.get("/app")
+def student_page():
+    return FileResponse(FRONTEND_DIR / "index.html")
