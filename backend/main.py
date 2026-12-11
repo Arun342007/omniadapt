@@ -94,3 +94,9 @@ def get_progress(student_id: str):
         "accuracy_percent": accuracy,
         "avg_seconds_per_answer": round(row["avg_seconds"] or 0, 2),
     }
+@app.get("/service-worker.js")
+def service_worker():
+    return FileResponse(
+        FRONTEND_DIR / "service-worker.js",
+        media_type="application/javascript",
+    )

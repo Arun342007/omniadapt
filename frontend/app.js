@@ -1,3 +1,6 @@
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/service-worker.js");
+}
 const STUDENT_ID = "arun01";
 const LESSON_ID = 1;
 const CORRECT_ANSWER = "answer-b";
