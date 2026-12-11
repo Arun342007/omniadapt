@@ -69,3 +69,18 @@ def test_accuracy_is_calculated_correctly():
     assert data["total_answers"] == 4
     assert data["correct_answers"] == 2
     assert data["accuracy_percent"] == 50.0
+
+def test_same_client_id_is_saved_only_once():
+    student = f"test_{uuid.uuid4().hex[:8]}"
+    answer = {
+        "student_id": student,
+        "lesson_id": 1,
+        "is_correct": True,
+        "time_taken_seconds": 3.0,
+        "client_id": str(uuid.uuid4()),
+    }
+    first = client.post("/answers", json=answer).json()
+    second = client.post("/answers", json=answer).json()
+    assert first["message"] == "Answer saved"
+    assert second["message"] == "Already saved"
+    assert client.get(f"/progress/{student}").json()["total_answers"] == 1

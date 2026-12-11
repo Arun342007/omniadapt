@@ -10,7 +10,7 @@ def get_connection():
     return conn
 
 def init_db():
-    """Create the answers table if it doesn't exist yet."""
+    """Create the answers table and add any missing columns."""
     with get_connection() as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS answers (
@@ -21,4 +21,13 @@ def init_db():
                 time_taken_seconds REAL NOT NULL,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
+        """)
+        # Older databases don't have client_id yet, so add it if it's missing
+        columns = [row["name"] for row in conn.execute("PRAGMA table_info(answers)")]
+        if "client_id" not in columns:
+            conn.execute("ALTER TABLE answers ADD COLUMN client_id TEXT")
+        # A UNIQUE index means two rows can't share the same client_id
+        conn.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_answers_client_id
+            ON answers(client_id)
         """)

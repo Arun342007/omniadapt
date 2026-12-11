@@ -43,17 +43,21 @@ def get_lesson(lesson_id: int):
 init_db()  # runs once when the server starts
 
 @app.post("/answers", status_code=201)
+@app.post("/answers", status_code=201)
 def save_answer(answer: AnswerIn):
     with get_connection() as conn:
         cursor = conn.execute(
-            """INSERT INTO answers
-               (student_id, lesson_id, is_correct, time_taken_seconds)
-               VALUES (?, ?, ?, ?)""",
-            (answer.student_id, answer.lesson_id,
-             int(answer.is_correct), answer.time_taken_seconds),
+            """INSERT OR IGNORE INTO answers
+               (student_id, lesson_id, is_correct, time_taken_seconds, client_id)
+               VALUES (?, ?, ?, ?, ?)""",
+            (answer.student_id, answer.lesson_id, int(answer.is_correct),
+             answer.time_taken_seconds, answer.client_id),
         )
+    # rowcount is 0 when OR IGNORE skipped a duplicate
+    if cursor.rowcount == 0:
+        return {"message": "Already saved", "id": None}
     return {"message": "Answer saved", "id": cursor.lastrowid}
-
+    
 @app.get("/answers/{student_id}")
 def get_student_answers(student_id: str):
     with get_connection() as conn:

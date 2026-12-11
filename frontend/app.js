@@ -1,50 +1,108 @@
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/service-worker.js");
 }
+
 const STUDENT_ID = "arun01";
 const LESSON_ID = 1;
 const CORRECT_ANSWER = "answer-b";
+const QUEUE_KEY = "omniadapt-pending-answers";
 
 let startTime = Date.now();
 
-async function loadLesson() {
-  const response = await fetch(`/lessons/${LESSON_ID}`);
-  const lesson = await response.json();
-  document.getElementById("lesson-title").textContent = lesson.title;
-  document.getElementById("lesson-content").textContent = lesson.content;
+// ---------- The offline outbox (localStorage) ----------
+
+function loadQueue() {
+  return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]");
 }
 
-async function saveAnswer(isCorrect) {
-  const seconds = (Date.now() - startTime) / 1000;
-  await fetch("/answers", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      student_id: STUDENT_ID,
-      lesson_id: LESSON_ID,
-      is_correct: isCorrect,
-      time_taken_seconds: seconds,
-    }),
-  });
+function saveQueue(queue) {
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
 }
+
+function queueAnswer(isCorrect) {
+  const queue = loadQueue();
+  queue.push({
+    client_id: crypto.randomUUID(),
+    student_id: STUDENT_ID,
+    lesson_id: LESSON_ID,
+    is_correct: isCorrect,
+    time_taken_seconds: (Date.now() - startTime) / 1000,
+  });
+  saveQueue(queue);
+  updateStatus();
+}
+
+// ---------- Sending the queue to the server ----------
+
+async function syncQueue() {
+  if (!navigator.onLine) {
+    updateStatus();
+    return;
+  }
+
+  const stillPending = [];
+  for (const answer of loadQueue()) {
+    try {
+      const response = await fetch("/answers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(answer),
+      });
+      if (!response.ok) stillPending.push(answer);
+    } catch (error) {
+      // Network failed mid-way: keep this answer for next time
+      stillPending.push(answer);
+    }
+  }
+
+  saveQueue(stillPending);
+  updateStatus();
+  showProgress();
+}
+
+// ---------- Screen updates ----------
+
+function updateStatus() {
+  const pending = loadQueue().length;
+  document.getElementById("status").textContent =
+    pending === 0 ? "All answers saved." : `${pending} answer(s) waiting to sync.`;
+}
+
+async function loadLesson() {
+  try {
+    const response = await fetch(`/lessons/${LESSON_ID}`);
+    const lesson = await response.json();
+    document.getElementById("lesson-title").textContent = lesson.title;
+    document.getElementById("lesson-content").textContent = lesson.content;
+  } catch (error) {
+    document.getElementById("lesson-title").textContent = "Lesson unavailable offline";
+  }
+}
+
+async function showProgress() {
+  try {
+    const response = await fetch(`/progress/${STUDENT_ID}`);
+    const data = await response.json();
+    document.getElementById("progress").textContent =
+      `Your accuracy so far: ${data.accuracy_percent}% (${data.total_answers} answers)`;
+  } catch (error) {
+    document.getElementById("progress").textContent = "Progress will update when you're online.";
+  }
+}
+
+// ---------- Buttons and connection events ----------
 
 document.querySelectorAll(".option").forEach((button) => {
-  button.addEventListener("click", async () => {
+  button.addEventListener("click", () => {
     const isCorrect = button.id === CORRECT_ANSWER;
     document.getElementById("feedback").textContent =
       isCorrect ? "Correct! Well done." : "Not quite. Try the next lesson.";
-    await saveAnswer(isCorrect);
-    showProgress();
+    queueAnswer(isCorrect);   // save locally first, always
+    syncQueue();              // then try to send
   });
 });
 
-
-async function showProgress() {
-  const response = await fetch(`/progress/${STUDENT_ID}`);
-  const data = await response.json();
-  document.getElementById("progress").textContent =
-    `Your accuracy so far: ${data.accuracy_percent}% (${data.total_answers} answers)`;
-}
+window.addEventListener("online", syncQueue);
 
 loadLesson();
-showProgress();
+syncQueue();

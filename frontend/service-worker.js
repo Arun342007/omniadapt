@@ -1,4 +1,4 @@
-const CACHE_NAME = "omniadapt-v1";
+const CACHE_NAME = "omniadapt-v2";
 const FILES_TO_CACHE = [
   "/app",
   "/static/style.css",
