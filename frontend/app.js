@@ -106,3 +106,39 @@ window.addEventListener("online", syncQueue);
 
 loadLesson();
 syncQueue();
+
+const SETTINGS_KEY = "omniadapt-settings";
+
+function loadSettings() {
+  return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{"size":16,"contrast":false,"dyslexia":false}');
+}
+
+function applySettings(settings) {
+  document.body.style.setProperty("--text-size", settings.size + "px");
+  document.body.classList.toggle("high-contrast", settings.contrast);
+  document.body.classList.toggle("dyslexia-font", settings.dyslexia);
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+const settings = loadSettings();
+applySettings(settings);
+
+document.getElementById("bigger-text").addEventListener("click", () => {
+  settings.size = Math.min(settings.size + 2, 28);
+  applySettings(settings);
+});
+
+document.getElementById("smaller-text").addEventListener("click", () => {
+  settings.size = Math.max(settings.size - 2, 12);
+  applySettings(settings);
+});
+
+document.getElementById("high-contrast").addEventListener("click", () => {
+  settings.contrast = !settings.contrast;
+  applySettings(settings);
+});
+
+document.getElementById("dyslexia-font").addEventListener("click", () => {
+  settings.dyslexia = !settings.dyslexia;
+  applySettings(settings);
+});

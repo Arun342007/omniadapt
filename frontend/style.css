@@ -1,13 +1,42 @@
+:root {
+  --text-size: 16px;
+  --bg: #f4f6f8;
+  --card-bg: white;
+  --text: #222;
+  --font: Arial, sans-serif;
+}
+
 body {
-  font-family: Arial, sans-serif;
-  background: #f4f6f8;
+  font-family: var(--font);
+  font-size: var(--text-size);
+  background: var(--bg);
+  color: var(--text);
   display: flex;
   justify-content: center;
   padding: 40px 16px;
 }
 
+body.high-contrast {
+  --bg: #000;
+  --card-bg: #000;
+  --text: #ffff00;
+}
+
+body.high-contrast .card,
+body.high-contrast .option {
+  background: #000;
+  color: #ffff00;
+  border-color: #ffff00;
+}
+
+body.dyslexia-font {
+  --font: "Comic Sans MS", "Verdana", sans-serif;
+  letter-spacing: 0.05em;
+  line-height: 1.8;
+}
+
 .card {
-  background: white;
+  background: var(--card-bg);
   padding: 32px;
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -15,12 +44,19 @@ body {
   width: 100%;
 }
 
+.settings {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
 .option {
   display: block;
   width: 100%;
   margin: 10px 0;
   padding: 12px;
-  font-size: 16px;
+  font-size: inherit;
   text-align: left;
   border: 2px solid #ccc;
   border-radius: 8px;
@@ -30,4 +66,9 @@ body {
 
 .option:hover {
   border-color: #4a90e2;
+}
+
+.option:focus,
+.settings button:focus {
+  outline: 4px solid #4a90e2;
 }
